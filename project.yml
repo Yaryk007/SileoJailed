@@ -67,7 +67,7 @@ targets:
           - Sileo-iOS.entitlements
           - Sileo-Mac.entitlements
           - Test Data
-          - Sileo/UI/WhiteBlur/ZKSwizzle.m
+          - UI/WhiteBlur/ZKSwizzle.m
       - path: Sileo/UI/WhiteBlur/ZKSwizzle.m
         compilerFlags: -fno-objc-arc
       - path: App
