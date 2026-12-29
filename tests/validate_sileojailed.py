@@ -53,6 +53,13 @@ def main():
         "L1ghtRemoteCallSetBackgrounded", "L1ghtRemoteCallSetBackgroundLive",
         "kL1ghtActivationSettleNs"
     ]))
+    th = read("RemoteCall/TaskRop/Thread.m")
+    rcm = read("RemoteCall/TaskRop/RemoteCall.m")
+    check("RemoteCall writes use observed kwritebuf, not exact/zero while bulk open",
+          "krw_kwrite64_exact" not in th and "krw_kmax64" not in th and
+          "krw_kwrite64_exact" not in rcm and "krw_kmax64" not in rcm and
+          "kwrite64(addr, value)" in th)
+
     prof = json.loads(read("RemoteCall/device_profiles/remotecall_profiles.json"))["profiles"]
     check("RemoteCall offsets table complete (1507 entries)", len(prof) >= 1500 and any(v["va_layout"]["bits"] == 42 for v in prof.values()))
     check("Sileo license + L1ght notices retained", (ROOT / "LICENSE").is_file() and (ROOT / "LICENSE-L1ght").is_file() and (ROOT / "THIRD_PARTY_NOTICES-L1ght.md").is_file())
