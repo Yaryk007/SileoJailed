@@ -1,0 +1,132 @@
+name: SileoJailed
+options:
+  bundleIdPrefix: com.jaycetheog
+  deploymentTarget:
+    iOS: '17.0'
+  createIntermediateGroups: true
+packages:
+  Evander:
+    url: https://github.com/elihwyma/Evander
+    revision: 0059e74d91e8574bee454e748ea6cc188e8b43db
+  Cosmos:
+    url: https://github.com/evgenyneu/Cosmos.git
+    exactVersion: 23.0.0
+  SQLite.swift:
+    url: https://github.com/stephencelis/SQLite.swift.git
+    exactVersion: 0.15.3
+  SwipeCellKit:
+    url: https://github.com/SwipeCellKit/SwipeCellKit.git
+    exactVersion: 2.7.1
+  LNZTreeView:
+    url: https://github.com/elihwyma/LNZTreeView
+    revision: bb7f9b77989e1c07460319e7bd4d1fcbf7cb26ae
+  LNPopupController:
+    url: https://github.com/elihwyma/LNPopupController
+    revision: 6cdb4a977b8e0253305cd5009e33028d90631788
+  Alderis:
+    url: https://github.com/elihwyma/Alderis
+    revision: 95030bfc6afc5d58a22aaa013e0f4c77317b57a1
+  Down:
+    url: https://github.com/johnxnguyen/Down.git
+    exactVersion: 0.11.0
+  ZippyJSON:
+    url: https://github.com/michaeleisel/ZippyJSON.git
+    exactVersion: 1.2.15
+  Onboarding:
+    url: https://github.com/elihwyma/Onboarding
+    exactVersion: 1.0.2
+  DepictionKit:
+    path: Deps/DepictionKit
+settings:
+  base:
+    ARCHS: arm64e
+    ONLY_ACTIVE_ARCH: YES
+    SWIFT_VERSION: '5.0'
+    TARGETED_DEVICE_FAMILY: '1,2'
+    CODE_SIGN_STYLE: Manual
+    CODE_SIGNING_ALLOWED: NO
+    CODE_SIGNING_REQUIRED: NO
+    CODE_SIGN_IDENTITY: ""
+    ENABLE_BITCODE: NO
+    CLANG_ENABLE_MODULES: YES
+    CLANG_ENABLE_OBJC_ARC: YES
+    GCC_PREPROCESSOR_DEFINITIONS: '$(inherited) TARGET_SANDBOX=1'
+    SWIFT_ACTIVE_COMPILATION_CONDITIONS: '$(inherited) TARGET_SANDBOX'
+    LIBRARY_SEARCH_PATHS: '$(inherited) $(SRCROOT)/Vendor/Lara/lib'
+    LD_RUNPATH_SEARCH_PATHS: '$(inherited) @executable_path/Frameworks'
+    OTHER_LDFLAGS: '$(inherited) -lcompression -lz -lbz2'
+    HEADER_SEARCH_PATHS: '$(inherited) $(SRCROOT)/App $(SRCROOT)/Sileo $(SRCROOT)/Sileo/Backend/C Contrib $(SRCROOT)/Sileo/Backend/Control File Parser $(SRCROOT)/Sileo/Contrib $(SRCROOT)/Sileo/UI/WhiteBlur $(SRCROOT)/Deps/libzstd $(SRCROOT)/Deps/liblzma $(SRCROOT)/Deps/liblz4 $(SRCROOT)/Vendor/Lara/headers $(SRCROOT)/Vendor/Lara/choma $(SRCROOT)/Vendor/Lara/kexploit $(SRCROOT)/Vendor/Lara/kexploit/pe $(SRCROOT)/RemoteCall $(SRCROOT)/RemoteCall/TaskRop $(SRCROOT)/RemoteCall/kexploit $(SRCROOT)/RemoteCall/tweaks $(SRCROOT)/RemoteCall/utils $(SRCROOT)/Vendor/Terminus/krw $(SRCROOT)/Vendor/Terminus/kaslr $(SRCROOT)/Vendor/Terminus/kpf $(SRCROOT)/Vendor/Terminus/libgrabkernel2/include $(SRCROOT)/Vendor/Terminus/partial/include'
+targets:
+  Sileo:
+    type: application
+    platform: iOS
+    sources:
+      - path: Sileo
+        excludes:
+          - Info.plist
+          - Entitlements.entitlements
+          - Sileo-iOS.entitlements
+          - Sileo-Mac.entitlements
+          - Test Data
+      - path: App
+      - path: RemoteCall
+        excludes:
+          - device_profiles
+      - path: RemoteCall/device_profiles
+        type: group
+        buildPhase: resources
+      - path: Vendor/Lara/kexploit/darksword.m
+      - path: Vendor/Lara/kexploit/offsets.m
+      - path: Vendor/Lara/kexploit/utils.m
+      - path: Vendor/Lara/kexploit/pe/sbx.m
+      - path: Vendor/Lara/kexploit/pe/apfs.m
+      - path: Vendor/Lara/kexploit/pe/vnode.m
+      - path: Vendor/Lara/kexploit/pe/vfs.m
+      - path: Vendor/Terminus/krw
+      - path: Vendor/Terminus/kaslr
+      - path: Vendor/Terminus/kpf
+      - path: Vendor/Terminus/libgrabkernel2/src
+      - path: Vendor/Terminus/partial/src
+      - path: Vendor/Terminus/resources
+    dependencies:
+      - framework: Deps/libzstd/libzstd.1.tbd
+      - framework: Deps/liblzma/liblzma.5.tbd
+      - framework: Deps/liblz4/liblz4.1.tbd
+      - framework: Vendor/Lara/lib/libxpf.dylib
+        embed: true
+      - package: Evander
+        product: Evander
+      - package: Cosmos
+        product: Cosmos
+      - package: SQLite.swift
+        product: SQLite
+      - package: SwipeCellKit
+        product: SwipeCellKit
+      - package: LNZTreeView
+        product: LNZTreeView
+      - package: LNPopupController
+        product: LNPopupController-Static
+      - package: Alderis
+        product: Alderis
+      - package: Down
+        product: Down
+      - package: ZippyJSON
+        product: ZippyJSON
+      - package: Onboarding
+        product: Onboarding
+      - package: DepictionKit
+        product: DepictionKit
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.jaycetheog.sileojailed
+        PRODUCT_NAME: Sileo
+        PRODUCT_MODULE_NAME: Sileo
+        DISPLAY_NAME: Sileo
+        INFOPLIST_FILE: Sileo/Info.plist
+        GENERATE_INFOPLIST_FILE: NO
+        SWIFT_OBJC_BRIDGING_HEADER: Sileo/Sileo-Bridging-Header.h
+        MARKETING_VERSION: 2.5.1
+        CURRENT_PROJECT_VERSION: 1
+        SWIFT_STRICT_CONCURRENCY: minimal
+        SUPPORTS_MACCATALYST: NO
+        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon

@@ -1,0 +1,76 @@
+name: build
+
+on:
+  push:
+    branches: [ main ]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    name: Build unsigned SileoJailed IPA
+    runs-on: macos-15-intel
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          submodules: recursive
+
+      - name: Toolchain
+        run: |
+          set -euo pipefail
+          xcodebuild -version
+          if ! command -v xcodegen >/dev/null 2>&1; then
+            curl -fsSL -o "$RUNNER_TEMP/xcodegen.zip" https://github.com/yonaskolb/XcodeGen/releases/download/2.49.1/xcodegen.zip
+            unzip -q "$RUNNER_TEMP/xcodegen.zip" -d "$RUNNER_TEMP"
+            PREFIX="$RUNNER_TEMP/xcodegen-prefix" bash "$RUNNER_TEMP/xcodegen/install.sh"
+            echo "$RUNNER_TEMP/xcodegen-prefix/bin" >> "$GITHUB_PATH"
+            export PATH="$RUNNER_TEMP/xcodegen-prefix/bin:$PATH"
+          fi
+          xcodegen --version
+
+      - name: Generate Xcode project
+        run: xcodegen generate
+
+      - name: Build unsigned app
+        run: |
+          set -euo pipefail
+          xcodebuild -project SileoJailed.xcodeproj -scheme Sileo -configuration Release \
+            -sdk iphoneos -destination 'generic/platform=iOS' -derivedDataPath build \
+            ARCHS=arm64e ONLY_ACTIVE_ARCH=NO \
+            CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" \
+            -clonedSourcePackagesDirPath "$RUNNER_TEMP/SourcePackages" \
+            build 2>&1 | tee "$RUNNER_TEMP/xcodebuild.log"
+
+      - name: Package IPA
+        run: |
+          set -euo pipefail
+          APP_PATH="build/Build/Products/Release-iphoneos/Sileo.app"
+          test -d "$APP_PATH"
+          mkdir -p Payload
+          cp -R "$APP_PATH" Payload/
+          if [ -d "Payload/Sileo.app/Frameworks" ]; then
+            find "Payload/Sileo.app/Frameworks" -name '*.dylib' -exec codesign --force --sign - {} \; || true
+          fi
+          codesign --force --sign - "Payload/Sileo.app" || true
+          zip -qry SileoJailed-unsigned.ipa Payload
+          unzip -l SileoJailed-unsigned.ipa | head -16
+          test -n "$(unzip -Z1 SileoJailed-unsigned.ipa | grep '^Payload/Sileo.app/Sileo$')"
+
+      - name: Upload IPA
+        uses: actions/upload-artifact@v4
+        with:
+          name: SileoJailed-unsigned-ipa
+          path: SileoJailed-unsigned.ipa
+          if-no-files-found: error
+          retention-days: 14
+
+      - name: Upload build log
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: SileoJailed-build-log
+          path: ${{ runner.temp }}/xcodebuild.log
+          if-no-files-found: ignore
+          retention-days: 7
