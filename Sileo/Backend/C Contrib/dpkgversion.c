@@ -8,6 +8,17 @@
 
 #include "dpkgversion.h"
 
+#include <stddef.h>
+
+// iOS libc does not export memrchr, which clang can emit for reverse scans.
+void *memrchr(const void *s, int c, size_t n) {
+    const unsigned char *p = (const unsigned char *)s;
+    while (n--) {
+        if (p[n] == (unsigned char)c) return (void *)(p + n);
+    }
+    return NULL;
+}
+
 int order(char ch) {
     if (isalpha(ch)) {
         return ch;
