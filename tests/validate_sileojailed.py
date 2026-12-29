@@ -37,7 +37,7 @@ def main():
     rm = read("Sileo/Backend/Repo Manager/RepoManager.swift")
     zstd = read("Sileo/Backend/Decompression/ZSTD.swift")
     dc = read("Sileo/Backend/C Contrib/decompression.c")
-    check("jailed repo browser keeps xz/zstd decompression", "TARGET_SANDBOX" not in zstd and "uint8_t decompressZst" in dc and "succeededExtension == \"zst\"" in rm)
+    check("jailed repo browser uses system gzip/bzip2 only", "extensions = [\"gz\", \"bz2\", \"\"]" in rm and "libzstd" not in dc and "lzma.h" not in dc and "Deps/libzstd/libzstd.1.tbd" not in proj)
     dl = read("Sileo/UI/DownloadsViewController/DownloadsTableViewController.swift")
     check("jailed install no longer fakes apt success", "testAPTStatus" not in dl and "Package installation unavailable" in dl)
     off = read("RemoteCall/kexploit/offsets.m")

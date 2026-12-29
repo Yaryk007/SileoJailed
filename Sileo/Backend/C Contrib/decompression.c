@@ -13,8 +13,6 @@
 #import <stdint.h>
 #import <zlib.h>
 
-#import "libzstd.h"
-#import "lzma.h"
 
 uint8_t decompressGzip(FILE *input, FILE *output) {
     uint8_t inBuf[16384];
@@ -78,88 +76,8 @@ cleanup:
 }
 
 uint8_t decompressXz(FILE *input, FILE *output, uint8_t type) {
-    lzma_stream strm;
-    memset(&strm, 0, sizeof(strm));
-    
-    uint8_t error = 0;
-    int ret = (type == 0) ? lzma_stream_decoder(&strm, UINT64_MAX, 8) : lzma_alone_decoder(&strm, UINT64_MAX);
-    switch (ret) {
-        case LZMA_OK:
-            break;
-        case LZMA_MEM_ERROR:
-            error = 1;
-            goto cleanup;
-        case LZMA_OPTIONS_ERROR:
-            error = 2;
-            goto cleanup;
-        default:
-            error = 3;
-            goto cleanup;
-    }
-    
-    int action = LZMA_RUN;
-    uint8_t inBuf[BUFSIZ];
-    uint8_t outBuf[BUFSIZ];
-    memset(inBuf, 0, sizeof(inBuf));
-    memset(outBuf, 0, sizeof(outBuf));
-    
-    strm.next_in = NULL;
-    strm.avail_in = 0;
-    strm.next_out = outBuf;
-    strm.avail_out = sizeof(outBuf);
-    
-    while (1) {
-        if (!strm.avail_in && !feof(input)) {
-            strm.next_in = inBuf;
-            strm.avail_in = fread(inBuf, 1, sizeof(inBuf), input);
-            if (ferror(input)) {
-                error = 4;
-                goto cleanup;
-            }
-            if (feof(input)) {
-                action = LZMA_FINISH;
-            }
-        }
-        
-        ret = lzma_code(&strm, action);
-        if (!strm.avail_out || ret == LZMA_STREAM_END) {
-            size_t writeSize = sizeof(outBuf) - strm.avail_out;
-            size_t wrote = fwrite(outBuf, 1, writeSize, output);
-            if (wrote != writeSize) {
-                error = 5;
-                goto cleanup;
-            }
-            strm.next_out = outBuf;
-            strm.avail_out = sizeof(outBuf);
-        }
-        
-        switch (ret) {
-            case LZMA_OK:
-                break;
-            case LZMA_STREAM_END:
-                error = 0;
-                goto cleanup;
-            case LZMA_MEM_ERROR:
-                error = 1;
-                goto cleanup;
-            case LZMA_FORMAT_ERROR:
-                error = 8;
-                goto cleanup;
-            case LZMA_DATA_ERROR:
-                error = 9;
-                goto cleanup;
-            case LZMA_BUF_ERROR:
-                error = 9;
-                goto cleanup;
-            default:
-                error = 3;
-                goto cleanup;
-        }
-    }
-    
-cleanup:
-    lzma_end(&strm);
-    return error;
+    (void)input; (void)output; (void)type;
+    return 3;
 }
 
 uint8_t decompressBzip(FILE *input, FILE *output) {
@@ -192,61 +110,6 @@ cleanup:
 }
 
 uint8_t decompressZst(FILE *input, FILE *output) {
-    size_t buffInSize = ZSTD_DStreamInSize();
-    size_t buffOutSize = ZSTD_DStreamOutSize();
-    uint8_t inBuf[buffInSize];
-    uint8_t outBuf[buffOutSize];
-    memset(inBuf, 0, buffInSize);
-    memset(outBuf, 0, buffOutSize);
-    
-    ZSTD_DCtx *dctx = ZSTD_createDCtx();
-    if (!dctx) {
-        return 1;
-    }
-    uint8_t error = 0;
-    size_t read = 0;
-    size_t lastRet = 0;
-    uint8_t isEmpty = 1;
-    
-    while (1) {
-        read = fread(inBuf, 1, buffInSize, input);
-        if (!read)
-            break;
-        isEmpty = 0;
-        
-        ZSTD_inBuffer input;
-        input.src = inBuf;
-        input.size = read;
-        input.pos = 0;
-        
-        while (input.pos <input.size) {
-            ZSTD_outBuffer out;
-            out.dst = outBuf;
-            out.size = buffOutSize;
-            out.pos = 0;
-            
-            size_t ret = ZSTD_decompressStream(dctx, &out, &input);
-            if (ZSTD_isError(ret)) {
-                error = 5;
-                goto cleanup;
-            }
-            size_t written = fwrite(outBuf, 1, out.pos, output);
-            if (written != out.pos) {
-                error = 2;
-                goto cleanup;
-            }
-            lastRet = ret;
-        }
-    }
-    if (isEmpty) {
-        error = 3;
-        goto cleanup;
-    }
-    if (lastRet) {
-        error = 4;
-    }
-cleanup:
-    ZSTD_freeDCtx(dctx);
-    return error;
+    (void)input; (void)output;
+    return 3;
 }
-

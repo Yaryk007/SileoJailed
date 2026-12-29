@@ -690,11 +690,10 @@ final class RepoManager {
                     }
 
                     var succeededExtension = ""
-                    #if !targetEnvironment(simulator)
-                    let extensions = ["zst", "xz", "lzma", "bz2", "gz", ""]
-                    #else
-                    let extensions = ["xz", "lzma", "bz2", "gz", ""]
-                    #endif
+                    // Jailed Sileo links only system libz/libbz2, so fetch
+                    // the gzip/bzip2 Packages variants that are always
+                    // available alongside .xz/.zst on APT repositories.
+                    let extensions = ["gz", "bz2", ""]
                     var breakOff = false
                     packages.map { url in self.fetch(
                         from: url,
@@ -919,35 +918,6 @@ final class RepoManager {
                         func loadPackageData() {
                             if !skipPackages {
                                 do {
-                                    #if !targetEnvironment(simulator)
-                                    if succeededExtension == "zst" {
-                                        let ret = ZSTD.decompress(path: packagesFile.url)
-                                        switch ret {
-                                        case .success(let url):
-                                            packagesFile.url = url
-                                        case .failure(let error):
-                                            throw error
-                                        }
-                                        if let hash = hash {
-                                            self.ignorePackage(repo: repo.repoURL, type: succeededExtension, hash: hash, hashtype: hashToSave)
-                                        }
-                                        return
-                                    }
-
-                                    if succeededExtension == "xz" || succeededExtension == "lzma" {
-                                        let ret = XZ.decompress(path: packagesFile.url, type: succeededExtension == "xz" ? .xz : .lzma)
-                                        switch ret {
-                                        case .success(let url):
-                                            packagesFile.url = url
-                                        case .failure(let error):
-                                            throw error
-                                        }
-                                        if let hash = hash {
-                                            self.ignorePackage(repo: repo.repoURL, type: succeededExtension, hash: hash, hashtype: hashToSave)
-                                        }
-                                        return
-                                    }
-                                    #endif
                                     if succeededExtension == "bz2" {
                                         let ret = BZIP.decompress(path: packagesFile.url)
                                         switch ret {
