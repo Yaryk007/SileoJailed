@@ -24,8 +24,7 @@ packages:
     url: https://github.com/elihwyma/LNPopupController
     revision: 6cdb4a977b8e0253305cd5009e33028d90631788
   Alderis:
-    url: https://github.com/elihwyma/Alderis
-    revision: 95030bfc6afc5d58a22aaa013e0f4c77317b57a1
+    path: Deps/Alderis
   Down:
     url: https://github.com/johnxnguyen/Down.git
     exactVersion: 0.11.0
