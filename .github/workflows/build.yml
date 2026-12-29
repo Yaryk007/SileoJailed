@@ -6,7 +6,7 @@ on:
   workflow_dispatch:
 
 permissions:
-  contents: read
+  contents: write
 
 jobs:
   build:
@@ -58,13 +58,18 @@ jobs:
           unzip -l SileoJailed-unsigned.ipa | head -16
           test -n "$(unzip -Z1 SileoJailed-unsigned.ipa | grep '^Payload/Sileo.app/Sileo$')"
 
-      - name: Upload IPA
-        uses: actions/upload-artifact@v4
-        with:
-          name: SileoJailed-unsigned-ipa
-          path: SileoJailed-unsigned.ipa
-          if-no-files-found: error
-          retention-days: 14
+      - name: Publish IPA to GitHub Releases
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          TAG="build-${GITHUB_RUN_NUMBER}"
+          gh release create "$TAG" SileoJailed-unsigned.ipa \
+            --repo "${GITHUB_REPOSITORY}" \
+            --target "${GITHUB_SHA}" \
+            --title "SileoJailed build ${GITHUB_RUN_NUMBER}" \
+            --notes "Unsigned arm64e SileoJailed IPA (jailed Sileo fork with Terminus/DarkSword universal support and RemoteCall tweaks)." \
+            --latest
 
       - name: Upload build log
         if: always()
