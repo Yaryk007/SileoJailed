@@ -3,6 +3,7 @@
 #import "TaskRop/RemoteCall.h"
 #import "TaskRop/Exception.h"
 #import "kexploit/rc_offsets.h"
+#import "kexploit/krw.h"
 #import "kexploit/kutils.h"
 #import "kexploit/terminus_bridge.h"
 #import "tweaks/remote_objc.h"
