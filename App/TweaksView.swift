@@ -3,6 +3,7 @@ import SwiftUI
 struct TweaksView: View {
   @ObservedObject private var access = AccessController.shared
   @ObservedObject private var remote = RemoteCallModel.shared
+  @ObservedObject private var packageStore = PackageTweakStore.shared
   @StateObject private var runner = TweakRunner()
   @State private var showRespring = false
 
@@ -62,7 +63,7 @@ struct TweaksView: View {
       } header: {
         Text("RemoteCall")
       } footer: {
-        Text("Tweaks apply into SpringBoard through TaskRop RemoteCall backed by kernel read/write. iOS 27.0–27.2.1 uses the universal RemoteCall offsets table for every device/build in the 24A/24B window; the session is opened on demand when you apply a tweak. Respring restores non-persistent tweaks.")
+        Text("Tweaks apply into SpringBoard through TaskRop RemoteCall backed by kernel read/write. Access preparation starts automatically at app launch; use Prepare Access above to retry if it failed. iOS 27.0–27.2.1 uses the universal RemoteCall offsets table for every device/build in the 24A/24B window; the session is opened on demand when you apply a tweak. Respring restores non-persistent tweaks.")
       }
 
       Section("L1ght Originals") {
@@ -117,6 +118,18 @@ struct TweaksView: View {
           tweakRow("System & Power",
                    "Gravity Lite, Powercuff, Drag Coefficient, Silent Automations",
                    icon: "gearshape.2")
+        }
+      }
+
+      Section("Package Tweaks") {
+        NavigationLink {
+          PackageTweaksView()
+        } label: {
+          tweakRow("Convert .deb to .js",
+                   packageStore.tweaks.isEmpty
+                     ? "Import JavaScript packages; native dylibs are rejected"
+                     : "\(packageStore.tweaks.count) converted package tweak\(packageStore.tweaks.count == 1 ? "" : "s")",
+                   icon: "shippingbox")
         }
       }
 

@@ -217,6 +217,21 @@ final class DownloadManager {
                     }
                     
                     #if TARGET_SANDBOX || targetEnvironment(simulator)
+                    if download.success {
+                        do {
+                            let data = try Data(contentsOf: fileURL)
+                            let tweak = try PackageTweakStore.shared.convert(
+                                data: data,
+                                sourceName: fileURL.lastPathComponent,
+                                announce: true)
+                            download.conversionSucceeded = true
+                            download.conversionMessage = "Converted “\(tweak.displayName)” to JavaScript tweak \(tweak.scriptFile). Open Tweaks → Package Tweaks to apply it."
+                        } catch {
+                            download.conversionSucceeded = false
+                            download.conversionMessage = error.localizedDescription
+                            L1ghtLog.shared.append("Package Tweaks: could not convert \(fileURL.lastPathComponent): \(error.localizedDescription)")
+                        }
+                    }
                     try? FileManager.default.removeItem(at: fileURL)
                     #endif
                     

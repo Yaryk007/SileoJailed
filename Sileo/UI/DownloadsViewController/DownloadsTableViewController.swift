@@ -501,11 +501,38 @@ class DownloadsTableViewController: SileoViewController {
         
         #if targetEnvironment(simulator) || TARGET_SANDBOX
         DispatchQueue.main.async {
+            let manager = DownloadManager.shared
+            let packageIDs = (self.installations + self.upgrades + self.installdeps)
+                .map { $0.package.packageID }
+            var lines: [String] = []
+            var convertedAny = false
+            for packageID in packageIDs {
+                guard let download = manager.download(package: packageID),
+                      let message = download.conversionMessage else { continue }
+                if download.conversionSucceeded == true {
+                    convertedAny = true
+                    lines.append("✓ \(message)")
+                } else {
+                    lines.append("✗ \(message)")
+                }
+            }
+            let intro = "This jailed Sileo fork does not run dpkg/APT."
+            let guidance = convertedAny
+                ? "Converted JavaScript tweaks can be applied from Tweaks → Package Tweaks. Native dylib/MobileSubstrate packages cannot run in this jailed build."
+                : "Only .deb packages containing JavaScript tweak payloads can be converted and run from Tweaks → Package Tweaks. Native dylib/MobileSubstrate packages cannot run in this jailed build."
+            let parts = [intro] + lines + [guidance]
             let alert = UIAlertController(
-                title: "Package installation unavailable",
-                message: "This jailed Sileo fork does not run dpkg/APT. Browse repositories here, and apply jailed tweaks from the Tweaks tab using Terminus + RemoteCall.",
+                title: convertedAny ? "Conversion Complete" : "Package installation unavailable",
+                message: parts.joined(separator: "\n\n"),
                 preferredStyle: .alert)
-            alert.addAction(UIAlertAction(title: "OK", style: .cancel))
+            if convertedAny {
+                alert.addAction(UIAlertAction(title: "Open Tweaks", style: .default) { _ in
+                    TabBarController.singleton?.selectedIndex = 1
+                })
+                alert.addAction(UIAlertAction(title: "OK", style: .cancel))
+            } else {
+                alert.addAction(UIAlertAction(title: "OK", style: .cancel))
+            }
             self.present(alert, animated: true)
             self.isInstalling = false
             self.isFinishedInstalling = false

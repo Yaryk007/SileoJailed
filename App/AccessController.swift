@@ -21,6 +21,14 @@ final class AccessController: ObservableObject {
       && (info.kp_proc.p_flag & 0x800) != 0
   }
 
+  /// Called once at app startup so Terminus/DarkSword preparation begins
+  /// automatically instead of waiting for the "Prepare Access" button.
+  func autoPrepare() {
+    guard !isWorking, !isReady else { return }
+    L1ghtLog.shared.append("Auto-starting access preparation at launch")
+    prepare()
+  }
+
   func prepare() {
     guard !isWorking, !isReady else { return }
     guard DeviceGate.isSupported else {

@@ -14,6 +14,8 @@
 #import "../Vendor/Lara/kexploit/pe/sbx.h"
 #import "../Vendor/Lara/kexploit/pe/apfs.h"
 #import "../App/L1ghtTerminusBridge.h"
+#import "../App/DebDecompress.h"
+#import "../App/JailedTweakEngine.h"
 #import "../RemoteCall/L1ghtRemoteCall.h"
 #import "../RemoteCall/L1ghtLiveTweaks.h"
 

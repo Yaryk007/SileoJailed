@@ -25,6 +25,20 @@ TaskRop RemoteCall tweak engine.
   exact-build/version fail-closed profile matching, live offset preflight
   before any SpringBoard thread is armed, and lifecycle gating/activation
   settle handling to avoid background runningboardd deadlocks.
+- **Automatic startup preparation.** Access preparation (Terminus on iOS 27,
+  DarkSword/Lara on supported older targets) starts automatically when the
+  app launches, so kernel R/W and RemoteCall are ready without pressing
+  “Prepare Access”. The button remains as a manual retry.
+- **`.deb` → `.js` package tweaks.** **Tweaks → Package Tweaks** imports
+  `.deb` files (or packages downloaded from repositories), parses `ar`/`tar`
+  in memory, and converts JavaScript-capable tweak packages into app-contained
+  `.js` scripts executed through JavaScriptCore + RemoteCall. A package can
+  provide `jailed-tweak.json` / `tweak.json` metadata and an `entry` script;
+  otherwise `main.js`/`tweak.js`/`index.js` or a single `.js` is selected.
+  Supported compression: gzip and bzip2 directly; xz/zstd when the system
+  `libarchive` is available at runtime. **Native dylib/MobileSubstrate
+  packages are rejected explicitly** — this fork does not claim generic native
+  tweak loading or a public SPTM/AMFI/code-injection bypass.
 
 ## Build
 

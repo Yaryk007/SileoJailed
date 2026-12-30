@@ -136,18 +136,16 @@ class DpkgWrapper {
             throw NSError(domain: "Sileo.Dpkg", code: 3, userInfo: ["Description": "URL provided not a file url!"])
         }
         #if targetEnvironment(simulator) || TARGET_SANDBOX
-        return """
-        Package: bash
-        Version: 4.4.18
-        Architecture: iphoneos-arm
-        Maintainer: CoolStar <coolstarorganization@gmail.com>
-        Depends: grep, ncurses (>=6.1), sed, cy+cpu.arm64
-        Section: Terminal_Support
-        Priority: required
-        Homepage: http://www.gnu.org/software/bash/
-        Description: the best shell ever written by Brian Fox
-        Name: Bourne-Again SHell
-        """
+        // Parse the real Debian control stanza from the package instead of
+        // returning fake `bash` metadata. Local .deb packages opened in the
+        // jailed build get their actual identity, description and depends.
+        do {
+            return try DebArchive.controlFieldsText(url: packageURL)
+        } catch {
+            throw NSError(domain: "Sileo.Dpkg",
+                          code: 4,
+                          userInfo: [NSLocalizedDescriptionKey: error.localizedDescription])
+        }
         #else
         let (_, outputString, _) = spawn(command: CommandPath.dpkgdeb, args: ["dpkg-deb", "--field", "\(packageURL.path)"])
         return outputString

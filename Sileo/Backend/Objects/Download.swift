@@ -22,6 +22,10 @@ final class Download {
     var completed = false
     var started = false
     var message: String?
+    /// Result of attempting `.deb` → JavaScript tweak conversion for a
+    /// downloaded package in the jailed build.
+    var conversionMessage: String?
+    var conversionSucceeded: Bool?
     
     init(package: Package) {
         self.package = package

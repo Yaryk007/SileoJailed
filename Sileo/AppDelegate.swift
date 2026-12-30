@@ -64,6 +64,9 @@ class SileoAppDelegate: UIResponder, UIApplicationDelegate, UITabBarControllerDe
         _ = L1ghtKeepAlive.shared
         L1ghtKeepAlive.shared.start()
         L1ghtLifecycle.shared.didBecomeActive()
+        // Jailed fork: start Terminus/DarkSword preparation at launch so
+        // kernel access and RemoteCall are ready without a manual tap.
+        AccessController.shared.autoPrepare()
         
         DispatchQueue.main.asyncAfter(deadline: DispatchTime.now() + .seconds(3)) {
             let updatesPrompt = UserDefaults.standard.bool(forKey: "updatesPrompt")
@@ -237,21 +240,12 @@ class SileoAppDelegate: UIResponder, UIApplicationDelegate, UITabBarControllerDe
             PackageListManager.shared.initWait()
             DispatchQueue.main.async {
                 if url.scheme == "file" {
-                    if url.pathExtension == "deb" {
-                        // The file is a deb. Open the package view controller to that file.
-                        guard let tabBarController = self.window?.rootViewController as? UITabBarController,
-                              let featuredVc = tabBarController.viewControllers?[0] as? UINavigationController?,
-                              let featuredView = featuredVc?.viewControllers[0] as? FeaturedViewController else {
-                                  return
-                              }
-                        guard let package = PackageListManager.shared.package(url: url) else {
-                            let alert = UIAlertController(title: "Bad Deb", message: "The provided deb file could not be read", preferredStyle: .alert)
-                            alert.addAction(UIAlertAction(title: "Ok", style: .cancel))
-                            featuredView.present(alert, animated: true)
-                            return
-                        }
-                        featuredView.showPackage(package)
-                        tabBarController.selectedIndex = 0
+                    if url.pathExtension.lowercased() == "deb" {
+                        // Jailed fork: convert the .deb into an app-contained
+                        // JavaScript tweak instead of pretending it can be
+                        // installed by dpkg. Native dylib packages are rejected
+                        // with an explanation.
+                        self.convertExternalDeb(url)
                     } else {
                         guard let tabBarController = self.window?.rootViewController as? UITabBarController,
                               let sourcesSVC = tabBarController.viewControllers?[2] as? UISplitViewController,
@@ -287,6 +281,42 @@ class SileoAppDelegate: UIResponder, UIApplicationDelegate, UITabBarControllerDe
         return true
     }
     
+    private func convertExternalDeb(_ url: URL) {
+        DispatchQueue.global(qos: .userInitiated).async {
+            let result: Result<PackageTweak, Error>
+            do {
+                let tweak = try PackageTweakStore.shared.importDeb(from: url, removeSource: false, announce: true)
+                result = .success(tweak)
+            } catch {
+                result = .failure(error)
+            }
+            DispatchQueue.main.async { [weak self] in
+                guard let self = self, let root = self.window?.rootViewController else { return }
+                switch result {
+                case .success(let tweak):
+                    var details = "\(tweak.displayName)"
+                    if !tweak.version.isEmpty { details += " v\(tweak.version)" }
+                    details += "\nSaved as \(tweak.scriptFile). Open Tweaks → Package Tweaks to apply or remove it."
+                    if !tweak.summary.isEmpty { details += "\n\n\(tweak.summary)" }
+                    let alert = UIAlertController(title: "Converted to JavaScript Tweak",
+                                                  message: details,
+                                                  preferredStyle: .alert)
+                    alert.addAction(UIAlertAction(title: "Open Tweaks", style: .default) { _ in
+                        (self.window?.rootViewController as? UITabBarController)?.selectedIndex = 1
+                    })
+                    alert.addAction(UIAlertAction(title: "OK", style: .cancel))
+                    root.present(alert, animated: true)
+                case .failure(let error):
+                    let alert = UIAlertController(title: "Cannot Convert .deb",
+                                                  message: error.localizedDescription,
+                                                  preferredStyle: .alert)
+                    alert.addAction(UIAlertAction(title: "OK", style: .cancel))
+                    root.present(alert, animated: true)
+                }
+            }
+        }
+    }
+
     func application(_ application: UIApplication, performActionFor shortcutItem: UIApplicationShortcutItem, completionHandler: @escaping (Bool) -> Void) {
         guard let tabBarController = TabBarController.singleton,
               let controllers = tabBarController.viewControllers,
